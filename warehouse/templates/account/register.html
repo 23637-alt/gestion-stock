@@ -1,0 +1,169 @@
+{% load static %}
+{% load socialaccount %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GSL | Authentification NEXUS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #030712;
+            --card-bg: #0f172a;
+            --accent-blue: #0ea5e9;
+            --accent-purple: #7000ff;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.08);
+            --glass: rgba(255, 255, 255, 0.03);
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background: var(--bg-dark);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(112, 0, 255, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 229, 255, 0.1) 0px, transparent 50%);
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; margin: 0; overflow: hidden;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 40px; border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            position: relative; overflow: hidden;
+            width: 900px; max-width: 100%; min-height: 600px;
+        }
+
+        .form-container { position: absolute; top: 0; height: 100%; transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        form { background-color: var(--card-bg); display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 0 50px; height: 100%; text-align: center; }
+
+        input {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+            color: white; padding: 14px 20px; margin: 8px 0; width: 100%;
+            border-radius: 15px; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--accent-blue); background: rgba(255, 255, 255, 0.08); }
+
+        button {
+            border-radius: 15px; border: none; background-color: var(--accent-blue);
+            color: #FFFFFF; font-size: 13px; font-weight: 800; padding: 14px 40px;
+            letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+            transition: 0.3s; margin-top: 15px; width: 100%;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(14, 165, 233, 0.4); }
+
+        /* تصميم زر جوجل الجديد */
+        .google-btn {
+            background: white !important; color: #555 !important;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin-top: 20px; border: 1px solid #ddd !important;
+            text-transform: none !important; font-weight: 600 !important;
+        }
+        .google-btn img { width: 20px; }
+
+        .divider { display: flex; align-items: center; width: 100%; margin: 20px 0; color: var(--text-muted); font-size: 12px; }
+        .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); margin: 0 10px; }
+
+        .sign-in-container { left: 0; width: 50%; z-index: 2; }
+        .container.right-panel-active .sign-in-container { transform: translateX(100%); }
+        .sign-up-container { left: 0; width: 50%; opacity: 0; z-index: 1; }
+        .container.right-panel-active .sign-up-container { transform: translateX(100%); opacity: 1; z-index: 5; animation: show 0.6s; }
+
+        @keyframes show { 0%, 49.99% { opacity: 0; z-index: 1; } 50%, 100% { opacity: 1; z-index: 5; } }
+
+        .overlay-container { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden; transition: transform 0.6s ease-in-out; z-index: 100; }
+        .container.right-panel-active .overlay-container { transform: translateX(-100%); }
+        .overlay { background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); color: #FFFFFF; position: relative; left: -100%; height: 100%; width: 200%; transition: transform 0.6s ease-in-out; }
+        .container.right-panel-active .overlay { transform: translateX(50%); }
+
+        .overlay-panel { position: absolute; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 0 40px; text-align: center; top: 0; height: 100%; width: 50%; transition: transform 0.6s ease-in-out; }
+        .overlay-left { transform: translateX(-20%); }
+        .container.right-panel-active .overlay-left { transform: translateX(0); }
+        .overlay-right { right: 0; transform: translateX(0); }
+        .container.right-panel-active .overlay-right { transform: translateX(20%); }
+
+        button.ghost { background-color: transparent; border: 2px solid #FFFFFF; width: auto; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="container">
+
+    <div class="form-container sign-up-container">
+        <form method="POST" action="{% url 'account_signup' %}">
+            {% csrf_token %}
+            <h1 style="color: var(--accent-purple);">Créer un profil</h1>
+            <p>Rejoignez NEXUS GSL aujourd'hui</p>
+
+            <input type="text" name="username" placeholder="Nom d'utilisateur" required />
+            <input type="email" name="email" placeholder="Email" required />
+            <input type="password" name="password1" placeholder="Mot de passe" required />
+
+            <button type="submit" style="background: var(--accent-purple);">S'inscrire</button>
+
+            <div class="divider">OU BIEN</div>
+
+            <a href="{% provider_login_url 'google' %}" style="width: 100%; text-decoration: none;">
+                <button type="button" class="google-btn">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" alt="G">
+                    S'inscrire avec Google
+                </button>
+            </a>
+        </form>
+    </div>
+
+    <div class="form-container sign-in-container">
+        <form method="POST" action="{% url 'account_login' %}">
+            {% csrf_token %}
+            <h1 style="color: var(--accent-blue);">NEXUS Connexion</h1>
+            <p>Accédez à votre tableau de bord</p>
+
+            <input type="text" name="login" placeholder="Email ou Utilisateur" required />
+            <input type="password" name="password" placeholder="Mot de passe" required />
+
+            <button type="submit">Se connecter</button>
+
+            <div class="divider">OU CONTINUER AVEC</div>
+
+            <a href="{% provider_login_url 'google' %}" style="width: 100%; text-decoration: none;">
+                <button type="button" class="google-btn">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" alt="G">
+                    Connexion avec Google
+                </button>
+            </a>
+        </form>
+    </div>
+
+    <div class="overlay-container">
+        <div class="overlay">
+            <div class="overlay-panel overlay-left">
+                <h1>Bon retour !</h1>
+                <p>Déjà un compte ? Connectez-vous ici</p>
+                <button class="ghost" id="signIn">Se connecter</button>
+            </div>
+            <div class="overlay-panel overlay-right">
+                <h1>Bienvenue !</h1>
+                <p>Nouveau ici ? Créez votre compte NEXUS</p>
+                <button class="ghost" id="signUp">S'inscrire</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const signUpButton = document.getElementById('signUp');
+    const signInButton = document.getElementById('signIn');
+    const container = document.getElementById('container');
+
+    signUpButton.addEventListener('click', () => { container.classList.add("right-panel-active"); });
+    signInButton.addEventListener('click', () => { container.classList.remove("right-panel-active"); });
+</script>
+
+</body>
+</html>

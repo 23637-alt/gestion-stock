@@ -1,0 +1,1130 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}GSL | Rapports & Audit{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #2563eb;
+        --secondary: #7c3aed;
+        --accent: #00ff9d;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --success: #10b981;
+        --dark: #0f172a;
+        --darker: #020617;
+        --light: #f8fafc;
+        --glass: rgba(255, 255, 255, 0.05);
+        --border: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Header Section - Compact */
+    .reports-header {
+        background: linear-gradient(135deg, var(--darker) 0%, rgba(15, 23, 42, 0.95) 100%);
+        padding: 1.5rem;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .reports-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .page-title {
+        color: white;
+        font-size: 1.8rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1.2;
+    }
+
+    .page-subtitle {
+        color: #94a3b8;
+        font-size: 0.9rem;
+        margin-top: 0.25rem;
+        max-width: 500px;
+    }
+
+    /* Action Buttons - Compact */
+    .action-buttons {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .btn {
+        padding: 0.625rem 1.25rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: none;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        color: white;
+        box-shadow: 0 3px 15px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-secondary {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+    }
+
+    /* Stats Cards - Compact Grid */
+    .stats-container {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.8) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 1.25rem;
+        backdrop-filter: blur(10px);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(255, 255, 255, 0.2);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+        font-size: 1.25rem;
+    }
+
+    .stat-icon.entree {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%);
+        color: var(--success);
+    }
+
+    .stat-icon.sortie {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(239, 68, 68, 0.1) 100%);
+        color: var(--danger);
+    }
+
+    .stat-icon.transfert {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%);
+        color: var(--primary);
+    }
+
+    .stat-value {
+        font-size: 2.2rem;
+        font-weight: 800;
+        line-height: 1;
+        margin-bottom: 0.25rem;
+        background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label {
+        color: #94a3b8;
+        font-size: 0.8rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stat-trend {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.75rem;
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+
+    .trend-up { color: var(--success); }
+    .trend-down { color: var(--danger); }
+
+    /* Filter Panel - Compact */
+    .filter-panel {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .filter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.25rem;
+    }
+
+    .filter-title {
+        color: white;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .filter-label {
+        color: #94a3b8;
+        font-size: 0.8rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .select-wrapper, .input-wrapper {
+        position: relative;
+    }
+
+    .form-select, .form-input {
+        width: 100%;
+        padding: 0.75rem 0.75rem 0.75rem 2.5rem;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        color: white;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-select:focus, .form-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+
+    .select-icon, .input-icon {
+        position: absolute;
+        left: 0.875rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        font-size: 0.9rem;
+        pointer-events: none;
+    }
+
+    /* Main Chart Section - Compact */
+    .chart-section {
+        background: linear-gradient(135deg, rgba(15, 23,42, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-title {
+        color: white;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .chart-controls {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .chart-period {
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        color: white;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .chart-period:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .chart-container {
+        height: 280px;
+        position: relative;
+    }
+
+    /* Table Section - Compact */
+    .table-section {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.9) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.25rem;
+    }
+
+    .table-title {
+        color: white;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .table-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+    }
+
+    .data-table thead {
+        background: rgba(15, 23, 42, 0.9);
+    }
+
+    .data-table th {
+        padding: 1rem 1.25rem;
+        text-align: left;
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .data-table tbody tr {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        transition: all 0.2s ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .data-table td {
+        padding: 1rem 1.25rem;
+        color: #e2e8f0;
+        font-size: 0.9rem;
+        vertical-align: middle;
+    }
+
+    .operation-badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        display: inline-block;
+    }
+
+    .badge-entree { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-sortie { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-transfert { background: rgba(37, 99, 235, 0.15); color: var(--primary); border: 1px solid rgba(37, 99, 235, 0.3); }
+
+    .empty-state {
+        padding: 3rem 1.5rem;
+        text-align: center;
+        color: #94a3b8;
+    }
+
+    .empty-state i {
+        font-size: 2.5rem;
+        margin-bottom: 0.75rem;
+        opacity: 0.5;
+    }
+
+    /* Pagination Styles */
+    .pagination-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1.5rem;
+        margin-top: 2rem;
+        padding: 1.2rem;
+        background: rgba(15, 23, 42, 0.7);
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .pagination-info {
+        color: #94a3b8;
+        font-size: 0.9rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .pagination-controls {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .pagination-btn {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #94a3b8;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+
+    .pagination-btn:hover {
+        background: rgba(37, 99, 235, 0.3);
+        color: white;
+        border-color: var(--primary);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .pagination-btn.disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    .page-number {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #94a3b8;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+
+    .page-number:hover {
+        background: rgba(37, 99, 235, 0.2);
+        color: white;
+        border-color: rgba(37, 99, 235, 0.4);
+        transform: translateY(-2px);
+    }
+
+    .page-current {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%) !important;
+        color: white !important;
+        border: none !important;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    .per-page-selector {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .per-page-selector select {
+        padding: 0.6rem 0.8rem;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        color: white;
+        font-size: 0.9rem;
+        cursor: pointer;
+        min-width: 80px;
+    }
+
+    .per-page-selector select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .stats-container {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .chart-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .chart-controls {
+            width: 100%;
+            justify-content: flex-start;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .header-content {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .action-buttons {
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .stats-container {
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+        }
+
+        .filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .table-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .table-actions {
+            width: 100%;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem 1rem;
+        }
+
+        .pagination-container {
+            flex-direction: column;
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .pagination-controls {
+            justify-content: center;
+        }
+
+        .pagination-info {
+            order: 1;
+        }
+
+        .per-page-selector {
+            order: 2;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .reports-header,
+        .filter-panel,
+        .chart-section,
+        .table-section {
+            padding: 1rem;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+        }
+
+        .chart-container {
+            height: 220px;
+        }
+
+        .page-number,
+        .pagination-btn {
+            width: 36px;
+            height: 36px;
+            font-size: 0.85rem;
+        }
+    }
+</style>
+
+<div class="reports-header">
+    <div class="header-content">
+        <div>
+            <h1 class="page-title">Rapports Logistiques</h1>
+            <p class="page-subtitle">Analyse des mouvements de stock</p>
+        </div>
+        <div class="action-buttons">
+            <a href="{% url 'warehouse:rapports_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-primary">
+                <i class="fas fa-file-pdf"></i>
+                PDF
+            </a>
+
+            <button class="btn btn-secondary" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i>
+                Actualiser
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-icon entree">
+                <i class="fas fa-arrow-down"></i>
+            </div>
+            <div class="stat-value">{{ stats.entrees }}</div>
+            <div class="stat-label">Entrées</div>
+            <div class="stat-trend">
+                <i class="fas fa-arrow-up trend-up"></i>
+                <span>+12%</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon sortie">
+                <i class="fas fa-arrow-up"></i>
+            </div>
+            <div class="stat-value">{{ stats.sorties }}</div>
+            <div class="stat-label">Sorties</div>
+            <div class="stat-trend">
+                <i class="fas fa-arrow-up trend-up"></i>
+                <span>+8%</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon transfert">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <div class="stat-value">{{ stats.transferts }}</div>
+            <div class="stat-label">Transferts</div>
+            <div class="stat-trend">
+                <i class="fas fa-arrow-down trend-down"></i>
+                <span>-5%</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="filter-panel">
+    <div class="filter-header">
+        <h3 class="filter-title">Filtres</h3>
+        <button type="button" class="btn btn-secondary" onclick="resetFilters()">
+            <i class="fas fa-redo"></i>
+            Réinitialiser
+        </button>
+    </div>
+
+    <form method="GET" class="filter-grid">
+        <div class="filter-group">
+            <label class="filter-label">Produit</label>
+            <div class="select-wrapper">
+                <i class="fas fa-box select-icon"></i>
+                <select name="produit" class="form-select">
+                    <option value="">Tous les produits</option>
+                    {% for p in produits_list %}
+                    <option value="{{ p.id }}" {% if request.GET.produit == p.id|stringformat:"i" %}selected{% endif %}>{{ p.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label">Entrepôt</label>
+            <div class="select-wrapper">
+                <i class="fas fa-warehouse select-icon"></i>
+                <select name="entrepot" class="form-select">
+                    <option value="">Tous les entrepôts</option>
+                    {% for e in entrepots_list %}
+                    <option value="{{ e.id }}" {% if request.GET.entrepot == e.id|stringformat:"i" %}selected{% endif %}>{{ e.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label">Date début</label>
+            <div class="input-wrapper">
+                <i class="fas fa-calendar-day input-icon"></i>
+                <input type="date" name="date_min" class="form-input" value="{{ request.GET.date_min }}">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label">Date fin</label>
+            <div class="input-wrapper">
+                <i class="fas fa-calendar-day input-icon"></i>
+                <input type="date" name="date_max" class="form-input" value="{{ request.GET.date_max }}">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label">Éléments par page</label>
+            <div class="select-wrapper">
+                <i class="fas fa-list select-icon"></i>
+                <select name="per_page" class="form-select">
+                    <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                    <option value="25" {% if per_page == 25 or not per_page %}selected{% endif %}>25</option>
+                    <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                    <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label">&nbsp;</label>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-filter"></i>
+                Appliquer
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="chart-section">
+    <div class="chart-header">
+        <h3 class="chart-title">Analyse des Mouvements</h3>
+        <div class="chart-controls">
+            <select class="chart-period" onchange="updateChartPeriod(this.value)">
+                <option value="7d">7 jours</option>
+                <option value="30d" selected>30 jours</option>
+                <option value="90d">90 jours</option>
+            </select>
+            <select class="chart-period" onchange="updateChartType(this.value)">
+                <option value="bar" selected>Barres</option>
+                <option value="line">Ligne</option>
+                <option value="pie">Circulaire</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="mainChart"></canvas>
+    </div>
+</div>
+
+<div class="table-section">
+    <div class="table-header">
+        <h3 class="table-title">Historique des Mouvements</h3>
+        <div class="table-actions">
+            <div class="filter-group" style="min-width: 180px;">
+                <div class="input-wrapper">
+                    <i class="fas fa-search input-icon"></i>
+                    <input type="text" class="form-input" placeholder="Rechercher..." onkeyup="filterTable(this.value)">
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="printTable()">
+                <i class="fas fa-print"></i>
+                Imprimer
+            </button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date & Heure</th>
+                    <th>Produit</th>
+                    <th>Quantité</th>
+                    <th>Type</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in mouvements %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600; color: white;">{{ m.date_mouvement|date:"d/m/Y" }}</div>
+                        <div style="font-size: 0.8rem; color: #94a3b8;">{{ m.date_mouvement|date:"H:i" }}</div>
+                    </td>
+                    <td style="font-weight: 600;">{{ m.produit.produit_autorise.nom }}</td>
+                    <td>
+                        <span style="font-size: 1rem; font-weight: 700; color: var(--accent);">{{ m.quantite }}</span>
+                        <div style="font-size: 0.8rem; color: #94a3b8;">unité</div>
+                    </td>
+                    <td>
+                        {% if m.type_mouvement == 'ENTREE' %}
+                        <span class="operation-badge badge-entree">
+                            <i class="fas fa-arrow-down"></i> Entrée
+                        </span>
+                        {% elif m.type_mouvement == 'SORTIE' %}
+                        <span class="operation-badge badge-sortie">
+                            <i class="fas fa-arrow-up"></i> Sortie
+                        </span>
+                        {% else %}
+                        <span class="operation-badge badge-transfert">
+                            <i class="fas fa-exchange-alt"></i> Transfert
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>{{ m.entrepot_source.nom|default:"-" }}</td>
+                    <td>{{ m.entrepot_destination.nom|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="fas fa-clipboard-list"></i>
+                            <h3 style="color: white; margin-bottom: 0.5rem; font-size: 1.1rem;">Aucun mouvement trouvé</h3>
+                            <p style="font-size: 0.9rem;">Essayez de modifier vos filtres</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if mouvements.has_other_pages %}
+    <div class="pagination-container">
+        <div class="pagination-info">
+            Page {{ mouvements.number }} sur {{ mouvements.paginator.num_pages }}
+        </div>
+
+        <div class="pagination-controls">
+            <!-- Page précédente -->
+            {% if mouvements.has_previous %}
+            <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ mouvements.previous_page_number }}" class="pagination-btn">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% else %}
+            <span class="pagination-btn disabled">
+                <i class="fas fa-chevron-left"></i>
+            </span>
+            {% endif %}
+
+            <!-- Pages numérotées -->
+            {% for i in mouvements.paginator.page_range %}
+                {% if i >= mouvements.number|add:"-2" and i <= mouvements.number|add:"2" %}
+                    {% if i == mouvements.number %}
+                    <span class="page-number page-current">{{ i }}</span>
+                    {% else %}
+                    <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ i }}" class="page-number">{{ i }}</a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            <!-- Page suivante -->
+            {% if mouvements.has_next %}
+            <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ mouvements.next_page_number }}" class="pagination-btn">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% else %}
+            <span class="pagination-btn disabled">
+                <i class="fas fa-chevron-right"></i>
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Sélecteur d'items par page -->
+        <div class="per-page-selector">
+            <span style="color: #94a3b8; font-size: 0.9rem;">Par page :</span>
+            <select onchange="updatePerPage(this.value)">
+                <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                <option value="25" {% if per_page == 25 or not per_page %}selected{% endif %}>25</option>
+                <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+            </select>
+        </div>
+    </div>
+    {% else %}
+    {% if mouvements.paginator.count > 0 %}
+    <div class="pagination-container">
+        <div class="pagination-info">
+            Page 1 sur 1
+        </div>
+        <div class="pagination-controls">
+            <span class="page-number page-current">1</span>
+        </div>
+        <div class="per-page-selector">
+            <span style="color: #94a3b8; font-size: 0.9rem;">Par page :</span>
+            <select onchange="updatePerPage(this.value)">
+                <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                <option value="25" {% if per_page == 25 or not per_page %}selected{% endif %}>25</option>
+                <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+            </select>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Chart Configuration
+    let mainChart;
+
+    function initChart() {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        const stats = JSON.parse('{{ stats_chart_json|escapejs }}');
+
+        const labels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+        const entreesData = Array.from({length: 12}, (_, i) => Math.floor(stats.entrees * (0.7 + Math.random() * 0.6)));
+        const sortiesData = Array.from({length: 12}, (_, i) => Math.floor(stats.sorties * (0.7 + Math.random() * 0.6)));
+        const transfertsData = Array.from({length: 12}, (_, i) => Math.floor(stats.transferts * (0.7 + Math.random() * 0.6)));
+
+        mainChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Entrées',
+                        data: entreesData,
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: '#10b981',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Sorties',
+                        data: sortiesData,
+                        backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                        borderColor: '#ef4444',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Transferts',
+                        data: transfertsData,
+                        backgroundColor: 'rgba(37, 99, 235, 0.7)',
+                        borderColor: '#2563eb',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            color: '#94a3b8',
+                            font: {
+                                size: 11,
+                                family: "'Inter', sans-serif"
+                            },
+                            padding: 15,
+                            usePointStyle: true,
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#fff',
+                        bodyColor: '#e2e8f0',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        cornerRadius: 6,
+                        padding: 10,
+                        usePointStyle: true,
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: {
+                                size: 10,
+                                weight: '500'
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: {
+                                size: 10,
+                                weight: '500'
+                            }
+                        }
+                    }
+                },
+                animation: {
+                    duration: 800,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+    }
+
+    function updateChartPeriod(period) {
+        console.log('Période mise à jour:', period);
+    }
+
+    function updateChartType(type) {
+        if (mainChart) {
+            mainChart.destroy();
+        }
+
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        const stats = JSON.parse('{{ stats_chart_json|escapejs }}');
+
+        if (type === 'pie') {
+            mainChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Entrées', 'Sorties', 'Transferts'],
+                    datasets: [{
+                        data: [stats.entrees, stats.sorties, stats.transferts],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(37, 99, 235, 0.8)'
+                        ],
+                        borderColor: [
+                            '#10b981',
+                            '#ef4444',
+                            '#2563eb'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: '#94a3b8',
+                                padding: 15,
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            initChart();
+            if (type === 'line') {
+                mainChart.config.type = 'line';
+                mainChart.update();
+            }
+        }
+    }
+
+    function filterTable(searchTerm) {
+        const rows = document.querySelectorAll('.data-table tbody tr');
+        const term = searchTerm.toLowerCase();
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(term) ? '' : 'none';
+        });
+    }
+
+    function updatePerPage(value) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('per_page', value);
+        url.searchParams.set('page', 1);
+        window.location.href = url.toString();
+    }
+
+    function printTable() {
+        window.print();
+    }
+
+    function refreshData() {
+        location.reload();
+    }
+
+    function resetFilters() {
+        window.location.href = window.location.pathname;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initChart();
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,6 @@
+<form method="post" action="{% url 'login' %}" style="display: inline;">
+    {% csrf_token %}
+    <button type="submit" style="background: none; border: none; cursor: pointer;">
+        تسجيل الخروج
+    </button>
+</form>

@@ -1,0 +1,114 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}Supprimer Produit{% endblock %}
+
+{% block content %}
+
+<style>
+/* ===== BACKGROUND ===== */
+body {
+    background: #0d2a33 !important;
+    font-family: "Segoe UI", sans-serif;
+}
+
+/* ===== TITLE ===== */
+h1 {
+    color: #ff4c7d;
+    font-size: 30px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    text-shadow: 0 0 10px rgba(255,76,125,0.5);
+}
+
+/* ===== CARD ===== */
+.delete-card {
+    background: #11414d;
+    max-width: 600px;
+    margin: 25px auto;
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid #0f3340;
+    box-shadow: 0 0 12px rgba(0,0,0,0.5);
+}
+
+/* ===== WARNING TEXT ===== */
+.warning-text {
+    font-size: 1.15em;
+    color: #e8f3f5;
+    margin-bottom: 20px;
+}
+
+.warning-text b {
+    color: #47d1ff;
+}
+
+/* ===== DANGER HIGHLIGHT ===== */
+.danger {
+    color: #ff4c7d;
+    font-weight: bold;
+}
+
+/* ===== DELETE BUTTON ===== */
+.btn-danger {
+    background: #ff4c7d;
+    color: #0d2a33;
+    font-weight: bold;
+    padding: 12px;
+    width: 100%;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 17px;
+    box-shadow: 0 0 10px rgba(255,76,125,0.4);
+    transition: 0.25s;
+}
+
+.btn-danger:hover {
+    background: #d63a61;
+    box-shadow: 0 0 14px rgba(255,76,125,0.6);
+}
+
+/* ===== CANCEL BUTTON ===== */
+.btn-cancel {
+    display: block;
+    text-align: center;
+    padding: 10px;
+    margin-top: 12px;
+    background: #003644;
+    border-radius: 8px;
+    color: #1fc8db;
+    font-weight: bold;
+    border: 1px solid #1fc8db;
+    text-decoration: none;
+    transition: 0.25s;
+}
+
+.btn-cancel:hover {
+    background: #002933;
+    color: #47d1ff;
+    border-color: #47d1ff;
+}
+</style>
+
+
+<h1>🗑️ Supprimer le Produit</h1>
+
+<div class="delete-card">
+
+    <p class="warning-text">
+        Voulez-vous vraiment supprimer le produit
+        <b>{{ produit.nom }}</b> ?
+        <br><br>
+        Cette action est <span class="danger">IRRÉVERSIBLE</span>.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn-danger">🗑️ Supprimer Définitivement</button>
+    </form>
+
+    <a href="{% url 'warehouse:liste_produits' %}" class="btn-cancel">← Annuler</a>
+
+</div>
+
+{% endblock %}

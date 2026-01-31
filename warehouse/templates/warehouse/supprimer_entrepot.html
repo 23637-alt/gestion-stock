@@ -1,0 +1,126 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+
+{% block title %}Supprimer Entrepôt{% endblock %}
+
+{% block content %}
+
+<style>
+/* ===== GLOBAL BACKGROUND ===== */
+body {
+    background: #0d2a33 !important;
+    font-family: "Segoe UI", sans-serif;
+}
+
+/* ===== PAGE TITLE ===== */
+h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 28px;
+    font-weight: bold;
+    color: #ff4c7d;
+    text-shadow: 0 0 6px rgba(255,76,125,0.6);
+    margin-bottom: 15px;
+}
+
+/* ===== DELETE CARD ===== */
+.delete-card {
+    background: #11414d;
+    max-width: 600px;
+    margin: 30px auto;
+    padding: 32px;
+    border-radius: 12px;
+    border: 1px solid #0f3340;
+    box-shadow: 0 0 16px rgba(0,0,0,0.45);
+}
+
+/* ===== WARNING TEXT ===== */
+.delete-warning {
+    font-size: 18px;
+    color: #e8f3f5;
+    margin-bottom: 25px;
+    line-height: 1.5;
+}
+
+.delete-warning strong {
+    color: #1fc8db;
+}
+
+/* ===== WARNING DANGER TEXT ===== */
+.danger-text {
+    color: #ff4c7d;
+    font-weight: bold;
+}
+
+/* ===== DELETE BUTTON ===== */
+.btn-delete {
+    width: 100%;
+    padding: 12px;
+    background: #ff4c7d;
+    border: none;
+    color: #fff;
+    font-size: 17px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-bottom: 10px;
+    transition: 0.2s;
+    box-shadow: 0 0 10px rgba(255,76,125,0.35);
+}
+
+.btn-delete:hover {
+    background: #d63c67;
+    box-shadow: 0 0 14px rgba(255,76,125,0.55);
+}
+
+/* ===== CANCEL BUTTON ===== */
+.btn-cancel {
+    display: block;
+    text-align: center;
+    padding: 12px;
+    background: #0f2d37;
+    border: 1px solid #1fc8db;
+    border-radius: 8px;
+    color: #1fc8db;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.25s;
+    box-shadow: 0 0 10px rgba(31,200,219,0.25);
+}
+
+.btn-cancel:hover {
+    background: #09323e;
+    border-color: #47d1ff;
+    color: #47d1ff;
+    box-shadow: 0 0 14px rgba(71,209,255,0.45);
+}
+</style>
+
+
+<h1>🗑️ Supprimer l’Entrepôt</h1>
+
+<div class="delete-card">
+
+    <p class="delete-warning">
+        Êtes-vous sûr de vouloir supprimer l’entrepôt
+        <strong>{{ entrepot.nom }}</strong> ?
+        <br><br>
+        Cette action est
+        <span class="danger-text">IRRÉVERSIBLE</span>.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn-delete">
+            🗑️ Supprimer Définitivement
+        </button>
+    </form>
+
+    <a href="{% url 'warehouse:liste_entrepots' %}" class="btn-cancel">
+        ← Annuler
+    </a>
+
+</div>
+
+{% endblock %}

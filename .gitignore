@@ -1,0 +1,15 @@
+
+# --- Django defaults ---
+*.log
+*.pyc
+__pycache__/
+db.sqlite3
+media/
+
+# --- Virtual Environment (حسب الصورة عندك) ---
+.venv/
+
+# --- Security & Local Data (هام جداً لمشروعك) ---
+.env
+*.sql
+*.json

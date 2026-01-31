@@ -1,0 +1,119 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}GSL | Bon de Sortie Client{% endblock %}
+
+{% block content %}
+<style>
+    .bon-sortie-container {
+        max-width: 650px;
+        margin: 30px auto;
+        background: var(--glass);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .bon-header {
+        background: rgba(251, 113, 133, 0.2); /* لون الخروج الوردي */
+        padding: 20px;
+        border-bottom: 2px dashed var(--border);
+        text-align: center;
+    }
+
+    .bon-body { padding: 30px; }
+
+    /* حقل الزبون بشكل بارز */
+    .client-section {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 25px;
+        border-left: 5px solid #fb7185;
+    }
+
+    .gsl-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        color: white;
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .btn-validate {
+        background: #fb7185;
+        color: white;
+        width: 100%;
+        padding: 15px;
+        border-radius: 12px;
+        font-weight: 800;
+        border: none;
+        cursor: pointer;
+        font-size: 1.1rem;
+        transition: 0.3s;
+    }
+
+    .btn-validate:hover { background: #f43f5e; box-shadow: 0 10px 20px rgba(251, 113, 133, 0.3); }
+</style>
+
+<div class="bon-sortie-container">
+    <div class="bon-header">
+        <h2 style="margin:0; color: white;"><i class="fas fa-file-invoice"></i> BON DE SORTIE CLIENT</h2>
+        <small style="color: #fb7185;">Entrepôt Source: <strong>{{ entrepot.nom }}</strong></small>
+    </div>
+
+    <form method="POST" class="bon-body">
+        {% csrf_token %}
+
+        <div class="client-section">
+            <label style="color: #fb7185; font-weight: 800; font-size: 0.8rem;">DÉTAILS DU DESTINATAIRE (CLIENT)</label>
+            <input type="text" name="client_name" class="gsl-input" placeholder="Nom complet du client / Raison sociale" required>
+            <input type="text" name="vehicule" class="gsl-input" placeholder="N° de Plaque / Camion (Optionnel)" style="margin-top: 10px;">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="color: var(--text-dim); font-size: 0.8rem;">PRODUIT À LIVRER</label>
+            <select name="produit" id="id_produit" class="gsl-input" required>
+                <option value="">-- Sélectionner le produit --</option>
+                {% for p in produits %}
+                <option value="{{ p.id }}" data-max="{{ p.quantite }}">
+                    {{ p.produit_autorise.nom }} (Stock: {{ p.quantite }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+            <label style="color: var(--text-dim); font-size: 0.8rem;">QUANTITÉ À SORTIR</label>
+            <input type="number" name="quantite" id="id_quantite" class="gsl-input" placeholder="0" required>
+            <div id="stock-warning" style="color: #fb7185; font-size: 0.75rem; margin-top: 5px; display: none;">
+                <i class="fas fa-exclamation-circle"></i> Attention: La quantité dépasse le stock disponible!
+            </div>
+        </div>
+
+        <button type="submit" class="btn-validate">
+            <i class="fas fa-check-double"></i> VALIDER ET DÉBITER LE STOCK
+        </button>
+    </form>
+</div>
+
+<script>
+    // جافا سكريبت لمنع تجاوز المخزن وتنبيه المستخدم بصرياً
+    const prodSelect = document.getElementById('id_produit');
+    const qtyInput = document.getElementById('id_quantite');
+    const warning = document.getElementById('stock-warning');
+
+    qtyInput.addEventListener('input', function() {
+        const selected = prodSelect.options[prodSelect.selectedIndex];
+        const max = parseInt(selected.getAttribute('data-max') || 0);
+        if (parseInt(this.value) > max) {
+            warning.style.display = 'block';
+            this.style.borderColor = '#fb7185';
+        } else {
+            warning.style.display = 'none';
+            this.style.borderColor = 'var(--border)';
+        }
+    });
+</script>
+{% endblock %}

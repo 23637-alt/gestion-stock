@@ -1,0 +1,188 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>NEXUS GSL | {% block title %}{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --sidebar-w: 260px; --sidebar-collapsed-w: 85px; --bg: #030712; --card-bg: #0b0f1a; --accent: #00e5ff; --accent-glow: rgba(0, 229, 255, 0.3); --glass: rgba(255, 255, 255, 0.03); --border: rgba(255, 255, 255, 0.08); --text-main: #f8fafc; --text-dim: #94a3b8; --danger: #ff4d4d; --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
+        .sidebar { width: var(--sidebar-w); background: linear-gradient(180deg, var(--card-bg) 0%, var(--bg) 100%); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 40px 15px; position: fixed; height: 100vh; z-index: 100; transition: var(--transition); }
+        .toggle-btn { position: absolute; right: -12px; top: 35px; background: var(--accent); border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; color: var(--bg); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px var(--accent-glow); transition: var(--transition); }
+        .brand { font-size: 1.5rem; font-weight: 800; color: var(--accent); margin-bottom: 50px; display: flex; align-items: center; gap: 15px; padding-left: 10px; overflow: hidden; white-space: nowrap; }
+        nav ul { list-style: none; padding: 0; margin: 0; }
+
+        /* === تصحيح الألوان هنا (تمت إضافة :visited و :active) === */
+        nav ul li a,
+        nav ul li a:visited,
+        nav ul li a:active {
+            display: flex;
+            align-items: center;
+            padding: 14px 15px;
+            color: var(--text-dim) !important; /* يجبر اللون الرمادي */
+            text-decoration: none;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            gap: 15px;
+            transition: var(--transition);
+            white-space: nowrap;
+            position: relative;
+        }
+
+        nav ul li a i { min-width: 25px; font-size: 1.2rem; text-align: center; color: inherit; }
+
+        nav ul li a:hover { background: var(--glass); color: white !important; padding-left: 20px; }
+
+        /* === حالة الرابط النشط === */
+        nav ul li a.active,
+        nav ul li a.active:visited {
+            background: rgba(0, 229, 255, 0.1);
+            color: var(--accent) !important; /* يجبر اللون السماوي */
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+
+        /* العداد الصغير (Badge) */
+        .badge-count { background: var(--accent); color: #000; font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 20px; margin-left: auto; box-shadow: 0 0 10px var(--accent-glow); }
+
+        .sidebar.collapsed { width: var(--sidebar-collapsed-w); }
+        .sidebar.collapsed .brand span, .sidebar.collapsed nav ul li a span, .sidebar.collapsed nav ul li a .badge-count { display: none; }
+        .sidebar.collapsed .toggle-btn { transform: rotate(180deg); }
+        .sidebar.collapsed nav ul li a { justify-content: center; padding: 14px 0; }
+
+        .main { margin-left: var(--sidebar-w); flex-grow: 1; padding: 30px 40px; transition: var(--transition); width: calc(100% - var(--sidebar-w)); }
+        .sidebar.collapsed + .main { margin-left: var(--sidebar-collapsed-w); width: calc(100% - var(--sidebar-collapsed-w)); }
+        .top-nav { display: flex; justify-content: flex-end; margin-bottom: 30px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+        .user-tag { background: var(--card-bg); padding: 8px 18px; border-radius: 12px; border: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        .logout-link { color: var(--danger); text-decoration: none; font-size: 0.85rem; font-weight: 600; margin-left: 10px; padding: 6px 12px; background: rgba(239, 68, 68, 0.1); border-radius: 8px; display: flex; align-items: center; gap: 5px; }
+        .logout-link:hover { background: var(--danger); color: white; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar" id="sidebar">
+        <button class="toggle-btn" id="toggleBtn"><i class="fas fa-chevron-left"></i></button>
+        <div class="brand"><i class="fas fa-bolt"></i><span>NEXUS GSL</span></div>
+
+        <nav>
+            <ul>
+                <li>
+                    <a href="{% url 'warehouse:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <i class="fas fa-chart-pie"></i> <span>Dashboard</span>
+                    </a>
+                </li>
+                {% with user_groups=user.groups.all.values_list|join:"|" %}
+
+    {# رابط "Mes Demandes" يظهر فقط للمسيرين (Gestionnaire) وليس للمديرين #}
+    {% if "Gestionnaire" in user_groups and not user.is_superuser %}
+        <li>
+            <a href="{% url 'warehouse:mes_demandes' %}" class="{% if request.resolver_match.url_name == 'mes_demandes' %}active{% endif %}">
+                <i class="fas fa-paper-plane"></i> <span>Mes Demandes</span>
+            </a>
+        </li>
+    {% endif %}
+
+    {# رابط إدارة الطلبات يظهر فقط للمديرين أو الـ Superuser #}
+    {% if "Direction" in user_groups or user.is_superuser %}
+        <li>
+            <a href="{% url 'warehouse:admin_liste_demandes_produits' %}" class="{% if request.resolver_match.url_name == 'admin_liste_demandes_produits' %}active{% endif %}">
+                <i class="fas fa-clipboard-list"></i>
+                <span>Gestion Demandes</span>
+                {% if demandes_count > 0 %}
+                    <span class="badge-count">{{ demandes_count }}</span>
+                {% endif %}
+            </a>
+        </li>
+    {% endif %}
+
+{% endwith %}
+
+                {% with user_groups=user.groups.all.values_list|join:"|" %}
+
+                    <li>
+                        <a href="{% url 'warehouse:liste_entrepots' %}" class="{% if request.resolver_match.url_name == 'liste_entrepots' %}active{% endif %}">
+                            <i class="fas fa-warehouse"></i> <span>Entrepôts</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'warehouse:mouvements_list' %}" class="{% if request.resolver_match.url_name == 'mouvements_list' %}active{% endif %}">
+                            <i class="fas fa-exchange-alt"></i> <span>Mouvements</span>
+                        </a>
+                    </li>
+
+                    {% if "Direction" in user_groups or user.is_superuser %}
+                        <li>
+                            <a href="{% url 'warehouse:ajouter_produit' %}" class="{% if request.resolver_match.url_name == 'ajouter_produit' %}active{% endif %}">
+                                <i class="fas fa-boxes-stacked"></i> <span>Stock & Produits</span>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% if "Direction" in user_groups or "Responsable Logistique" in user_groups or user.is_superuser %}
+                    <li>
+                        <a href="{% url 'warehouse:rapports' %}" class="{% if request.resolver_match.url_name == 'rapports' %}active{% endif %}">
+                            <i class="fas fa-file-contract"></i> <span>Rapports Globaux</span>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% if "Direction" in user_groups or user.is_superuser %}
+                        {% if "Responsable Logistique" not in user_groups and "Gestionnaire Entrepot" not in user_groups or user.is_superuser %}
+                        <li>
+                            <a href="/admin/" target="_blank">
+                                <i class="fas fa-user-shield"></i> <span>Administration</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+
+                {% endwith %}
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main" id="mainContent">
+        <header class="top-nav">
+            <div class="user-tag">
+                <i class="fas fa-user-circle fa-lg"></i>
+                <div>
+                    <span style="font-size: 0.9rem; font-weight: 600;">{{ user.username }}</span>
+                    <span style="color:var(--accent); font-size:0.7rem; display: block; text-transform: uppercase;">
+                        {% for group in user.groups.all %}{{ group.name }}{% if not forloop.last %}, {% endif %}{% empty %}ADMIN{% endfor %}
+                    </span>
+                </div>
+                <form id="logout-form" action="{% url 'account_logout' %}" method="post" style="display: none;">{% csrf_token %}</form>
+                <a href="#" class="logout-link" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                    <i class="fas fa-power-off"></i> <span>Quitter</span>
+                </a>
+            </div>
+        </header>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div style="padding: 15px; border-radius: 12px; margin-bottom: 20px; background: rgba(0, 229, 255, 0.1); border: 1px solid var(--accent); color: var(--accent);">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggleBtn');
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            localStorage.setItem('sidebarStatus', sidebar.classList.contains('collapsed') ? 'collapsed' : 'expanded');
+        });
+        window.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('sidebarStatus') === 'collapsed') sidebar.classList.add('collapsed');
+        });
+    </script>
+</body>
+</html>

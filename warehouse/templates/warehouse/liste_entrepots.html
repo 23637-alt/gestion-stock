@@ -1,0 +1,310 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% load auth_extras %}  {% block content %}
+{% block title %}Entrepôts | GSL NEXUS{% endblock %}
+
+
+
+<style>
+    /* ======================= GSL GLOBAL STYLING ======================= */
+    :root {
+        --accent: #00e5ff;
+        --accent-hover: #00b8d4;
+        --glass: rgba(255, 255, 255, 0.03);
+        --glass-hover: rgba(255, 255, 255, 0.07);
+        --border: rgba(255, 255, 255, 0.1);
+        --text-dim: #94a3b8;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 40px;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .page-title i {
+        color: var(--accent);
+        text-shadow: 0 0 15px var(--accent);
+    }
+
+    /* ======================= NEON BUTTONS ======================= */
+    .header-actions {
+        display: flex;
+        gap: 15px;
+    }
+
+    .btn-gsl {
+        padding: 12px 25px;
+        border-radius: 15px;
+        font-weight: 800;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-admin {
+        background: white;
+        color: black;
+    }
+
+    .btn-request {
+        background: linear-gradient(135deg, var(--accent), #1200ff);
+        color: white;
+        box-shadow: 0 10px 20px rgba(0, 229, 255, 0.2);
+    }
+
+    .btn-gsl:hover {
+        transform: translateY(-3px);
+        filter: brightness(1.1);
+        box-shadow: 0 15px 30px rgba(0, 229, 255, 0.3);
+    }
+
+    /* ======================= GRID & CARDS ======================= */
+    .entrepot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 30px;
+    }
+
+    .entrepot-card {
+        background: var(--glass);
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 35px;
+        transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+    }
+
+    .entrepot-card:hover {
+        transform: translateY(-10px);
+        background: var(--glass-hover);
+        border-color: var(--accent);
+        box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+    }
+
+    .entrepot-icon {
+        width: 55px;
+        height: 55px;
+        background: rgba(0, 229, 255, 0.1);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        color: var(--accent);
+        font-size: 1.5rem;
+        border: 1px solid rgba(0, 229, 255, 0.2);
+    }
+
+    .entrepot-title {
+        font-size: 1.4rem;
+        color: white;
+        font-weight: 800;
+        margin-bottom: 20px;
+    }
+
+    .stat-item {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.9rem;
+        color: var(--text-dim);
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .badge-wilaya {
+        background: rgba(255,255,255,0.08);
+        padding: 4px 12px;
+        border-radius: 8px;
+        color: var(--accent);
+    }
+
+    /* ======================= MODAL SYSTEM ======================= */
+    .custom-modal {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0; top: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(10px);
+    }
+
+    .modal-content-glass {
+        background: #0f172a;
+        margin: 10% auto;
+        padding: 40px;
+        border: 1px solid var(--accent);
+        border-radius: 25px;
+        width: 450px;
+        box-shadow: 0 0 50px rgba(0, 229, 255, 0.15);
+        animation: modalFade 0.3s ease;
+    }
+
+    @keyframes modalFade {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px;
+        margin-top: 8px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: white;
+        outline: none;
+    }
+
+    .form-input:focus {
+        border-color: var(--accent);
+    }
+
+    /* Styling for the select dropdown */
+    select.form-input {
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2300e5ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 15px center;
+        background-size: 18px;
+    }
+
+    /* Customizing select options */
+    select.form-input option {
+        background: #0f172a;
+        color: white;
+    }
+
+</style>
+
+{% if messages %}
+    <div style="position: fixed; top: 20px; right: 20px; z-index: 10000;">
+        {% for message in messages %}
+            <div style="background: rgba(0, 229, 255, 0.1); border: 1px solid var(--accent); color: white; padding: 15px 25px; border-radius: 12px; backdrop-filter: blur(10px); margin-bottom: 10px; animation: modalFade 0.3s ease;">
+                <i class="fas fa-info-circle" style="color: var(--accent); margin-right: 10px;"></i>
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-warehouse"></i>
+        Gestion des Entrepôts
+    </h1>
+
+   <div class="header-actions">
+    {% if user.is_superuser %}
+        <a href="{% url 'warehouse:admin_liste_demandes' %}" class="btn-gsl btn-admin" style="background: var(--accent);">
+            <i class="fas fa-tasks"></i> Demandes
+        </a>
+        <a href="{% url 'warehouse:ajouter_entrepot' %}" class="btn-gsl btn-admin">
+            <i class="fas fa-plus"></i> Créer
+        </a>
+
+    {% elif request.user|has_group:"Gestionnaire Entrepot" %}
+        <button onclick="openModal()" class="btn-gsl btn-request">
+            <i class="fas fa-paper-plane"></i> Demander un Dépôt
+        </button>
+
+    {% endif %}
+</div>
+</div>
+
+<div class="entrepot-grid">
+    {% for entrepot in entrepots %}
+    <a href="{% url 'warehouse:detail_entrepot' entrepot.pk %}" style="text-decoration:none;">
+        <div class="entrepot-card">
+            <div class="entrepot-icon"><i class="fas fa-city"></i></div>
+            <div class="entrepot-title">{{ entrepot.nom }}</div>
+
+            <div class="stat-item">
+                <span>📍 Localisation</span>
+                <span class="badge-wilaya">{{ entrepot.ville }}</span>
+            </div>
+            <div class="stat-item">
+                <span>📦 Quantité</span>
+                <b style="color:white">{{ entrepot.total_quantite|default:0 }}</b>
+            </div>
+            <div class="stat-item">
+                <span>🏷 Types</span>
+                <b style="color:white">{{ entrepot.produits_count|default:0 }}</b>
+            </div>
+        </div>
+    </a>
+    {% empty %}
+    <div style="grid-column: 1/-1; text-align: center; padding: 100px; color: var(--text-dim);">
+        <i class="fas fa-box-open" style="font-size: 3rem; margin-bottom: 20px; opacity: 0.2;"></i>
+        <p>Aucun entrepôt trouvé.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<div id="requestModal" class="custom-modal">
+    <div class="modal-content-glass">
+        <h2 style="color: white; margin-bottom: 20px; font-weight: 800;">
+            <i class="fas fa-plus-circle" style="color: var(--accent);"></i> Nouveau Dépôt
+        </h2>
+
+        <form action="{% url 'warehouse:envoyer_demande_entrepot' %}" method="POST">
+            {% csrf_token %}
+
+            <div style="margin-bottom: 20px;">
+                <label style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Nom du dépôt</label>
+                <input type="text" name="nom_entrepot" class="form-input" required placeholder="Ex: Entrepôt Bouhdide">
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <label style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Localisation (Wilaya)</label>
+                <select name="wilaya" class="form-input" required>
+                    <option value="" disabled selected>-- Choisir une wilaya --</option>
+                    {% if wilayas %}
+                        {% for w in wilayas %}
+                            <option value="{{ w.0 }}">{{ w.1 }}</option>
+                        {% endfor %}
+                    {% else %}
+                        <option disabled>Erreur: Liste vide</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 15px; align-items: center;">
+                <button type="button" onclick="closeModal()" style="background:transparent; color:white; border:none; cursor:pointer; font-weight: 600;">Annuler</button>
+                <button type="submit" class="btn-gsl btn-request">
+                    <i class="fas fa-check"></i> Envoyer la demande
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal() { document.getElementById('requestModal').style.display = 'block'; }
+    function closeModal() { document.getElementById('requestModal').style.display = 'none'; }
+
+    window.onclick = function(event) {
+        let modal = document.getElementById('requestModal');
+        if (event.target == modal) { modal.style.display = 'none'; }
+    }
+</script>
+
+{% endblock %}

@@ -1,0 +1,34 @@
+<svg width="32" height="32" viewBox="0 0 64 64" fill="none"
+     xmlns="http://www.w3.org/2000/svg">
+
+    <defs>
+        <!-- تأثير النيون -->
+        <filter id="neon" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+            <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+    </defs>
+
+    <!-- ورقة التقرير -->
+    <rect x="10" y="8" width="44" height="48" rx="6"
+          stroke="#00eaff" stroke-width="3"
+          fill="rgba(0,234,255,0.08)"
+          filter="url(#neon)"/>
+
+    <!-- مخطط بياني -->
+    <path d="M18 42 L26 32 L34 36 L46 24"
+          stroke="#ff00ff"
+          stroke-width="4"
+          stroke-linecap="round"
+          filter="url(#neon)"/>
+
+    <!-- نقاط المخطط -->
+    <circle cx="18" cy="42" r="3" fill="#00eaff" filter="url(#neon)"/>
+    <circle cx="26" cy="32" r="3" fill="#00eaff" filter="url(#neon)"/>
+    <circle cx="34" cy="36" r="3" fill="#00eaff" filter="url(#neon)"/>
+    <circle cx="46" cy="24" r="3" fill="#00eaff" filter="url(#neon)"/>
+
+</svg>

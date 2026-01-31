@@ -1,0 +1,340 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}Audit | GSL{% endblock %}
+
+{% block content %}
+
+<style>
+    /* ======================= GSL AUDIT DESIGN ======================= */
+    .page-header { margin-bottom: 30px; }
+
+    .page-title {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    /* ======================= SMART FILTER BOX ======================= */
+    .filter-card {
+        background: var(--glass);
+        backdrop-filter: blur(25px);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 25px;
+        margin-bottom: 35px;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        align-items: end;
+    }
+
+    .filter-group { display: flex; flex-direction: column; gap: 8px; }
+
+    .filter-label {
+        font-size: 0.75rem;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 700;
+    }
+
+    .gsl-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        color: white;
+        font-size: 0.9rem;
+        transition: 0.3s;
+        width: 100%;
+    }
+
+    .gsl-input option {
+        background-color: #0d212b;
+        color: white;
+    }
+
+    .gsl-input:focus {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.1);
+        outline: none;
+    }
+
+    .btn-filter {
+        background: var(--accent);
+        color: black;
+        border: none;
+        padding: 12px;
+        border-radius: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    /* ======================= FLOATING TABLE ======================= */
+    .gsl-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    .gsl-table th {
+        padding: 15px 20px;
+        color: var(--text-dim);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        text-align: left;
+    }
+
+    .gsl-table tbody tr {
+        background: rgba(255, 255, 255, 0.02);
+        transition: 0.3s;
+    }
+
+    .gsl-table td {
+        padding: 18px 20px;
+        color: var(--text-main);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .gsl-table td:first-child { border-left: 1px solid var(--border); border-radius: 15px 0 0 15px; }
+    .gsl-table td:last-child { border-right: 1px solid var(--border); border-radius: 0 15px 15px 0; }
+
+    /* TYPE BADGES */
+    .badge-gsl {
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .bg-entree { background: rgba(74, 222, 128, 0.1); color: #4ade80; }
+    .bg-sortie { background: rgba(251, 113, 133, 0.1); color: #fb7185; }
+    .bg-transfert { background: rgba(56, 189, 248, 0.1); color: #38bdf8; }
+
+    /* PAGINATION STYLES */
+    #paginationControls button {
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+    }
+    #paginationControls button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+    #paginationControls button:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.1);
+    }
+</style>
+
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-clipboard-list" style="color: var(--accent);"></i>
+        Audit des Mouvements
+    </h1>
+</div>
+
+<div class="filter-card">
+    <form method="get">
+        <div class="filter-grid">
+            <div class="filter-group">
+                <label class="filter-label">Produit</label>
+                <select name="produit" class="gsl-input">
+                    <option value="">Tous les produits</option>
+                    {% for p in produits %}
+                    <option value="{{ p.id }}" {% if request.GET.produit == p.id|stringformat:"s" %}selected{% endif %}>
+                        {{ p.nom }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label">Du (Date)</label>
+                <input type="date" name="date_min" class="gsl-input" value="{{ request.GET.date_min }}">
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label">Au (Date)</label>
+                <input type="date" name="date_max" class="gsl-input" value="{{ request.GET.date_max }}">
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label">Recherche</label>
+                <input type="text" name="search" placeholder="Notes, entrepôts..." class="gsl-input" value="{{ request.GET.search }}">
+            </div>
+
+            <button type="submit" class="btn-filter">
+                <i class="fas fa-filter"></i> Filtrer
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="audit-container">
+    <table class="gsl-table" id="auditTable">
+        <thead>
+            <tr>
+                <th>Horodatage</th>
+                <th>Désignation</th>
+                <th>Quantité</th>
+                <th>Opération</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Statut / Action</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in mouvements %}
+            <tr>
+                <td style="font-size: 0.85rem; color: var(--text-dim);">
+                    <i class="far fa-clock"></i> {{ m.date_mouvement|date:"d/m/Y H:i" }}
+                </td>
+                <td><b>{{ m.produit.produit_autorise.nom }}</b></td>
+                <td style="font-weight: bold; color: var(--accent);">{{ m.quantite }}</td>
+                <td>
+                    {% if m.type_display == "Entrée (Transfert)" %}
+                        <span class="badge-gsl bg-entree">
+                            <i class="fas fa-file-import"></i> {{ m.type_display }}
+                        </span>
+                    {% elif "Transfert" in m.type_display %}
+                        <span class="badge-gsl bg-transfert">
+                            <i class="fas fa-exchange-alt"></i> {{ m.type_display }}
+                        </span>
+                    {% elif m.color_class == "success" %}
+                        <span class="badge-gsl bg-entree">
+                            <i class="fas fa-arrow-down"></i> {{ m.type_display }}
+                        </span>
+                    {% else %}
+                        <span class="badge-gsl bg-sortie">
+                            <i class="fas fa-arrow-up"></i> {{ m.type_display }}
+                        </span>
+                    {% endif %}
+                </td>
+                <td>{{ m.entrepot_source.nom|default:"<span style='opacity:0.3'>—</span>"|safe }}</td>
+                <td>{{ m.entrepot_destination.nom|default:"<span style='opacity:0.3'>—</span>"|safe }}</td>
+
+                <td>
+                    {% if m.statut == 'PENDING' %}
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <span class="badge-gsl" style="background: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid #ffc107;">
+                                <i class="fas fa-truck"></i> En transit
+                            </span>
+
+                            {% if request.user == m.entrepot_destination.gestionnaire %}
+                                <a href="{% url 'warehouse:confirmer_reception' m.id %}"
+                                   class="logout-link"
+                                   style="text-decoration: none; text-align: center; background: var(--accent); color: var(--bg); padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: bold;">
+                                    <i class="fas fa-check"></i> Confirmer Réception
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% elif m.statut == 'COMPLETED' %}
+                        <span class="badge-gsl" style="background: rgba(40, 167, 69, 0.2); color: #28a745; border: 1px solid #28a745;">
+                            <i class="fas fa-check-double"></i> Reçu & Stocké
+                        </span>
+                    {% else %}
+                        <span class="badge-gsl bg-sortie">{{ m.get_statut_display }}</span>
+                    {% endif %}
+                </td>
+
+                <td style="font-style: italic; font-size: 0.8rem; color: var(--text-dim);">
+                    {{ m.notes|default:"-" }}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" style="text-align:center; padding:60px; color: var(--text-dim);">
+                    Aucun mouvement enregistré pour cette sélection.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="paginationControls" style="margin-top: 25px; display: flex; justify-content: center; gap: 10px; padding-bottom: 50px;"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('auditTable');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr:not(:first-child)')); // استثناء رسالة "Aucun mouvement" إذا وجدت
+
+    // إذا لم تكن هناك بيانات، لا تشغل الترقيم
+    if (rows.length === 0 || rows[0].innerText.includes('Aucun mouvement')) return;
+
+    const controls = document.getElementById('paginationControls');
+    const rowsPerPage = 10;
+    let currentPage = 1;
+    const pageCount = Math.ceil(rows.length / rowsPerPage);
+
+    function displayPage(page) {
+        if (page < 1) page = 1;
+        if (page > pageCount) page = pageCount;
+        currentPage = page;
+
+        const start = (page - 1) * rowsPerPage;
+        const end = start + rowsPerPage;
+
+        rows.forEach((row, index) => {
+            row.style.display = (index >= start && index < end) ? '' : 'none';
+        });
+
+        renderControls();
+    }
+
+    function renderControls() {
+        controls.innerHTML = '';
+
+        // زر السابق
+        const prevBtn = document.createElement('button');
+        prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+        prevBtn.className = 'gsl-input';
+        prevBtn.disabled = currentPage === 1;
+        prevBtn.onclick = () => displayPage(currentPage - 1);
+        controls.appendChild(prevBtn);
+
+        // أرقام الصفحات (ذكية: تظهر 5 أرقام فقط إذا كان العدد كبيراً)
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(pageCount, startPage + 4);
+        if (endPage - startPage < 4) startPage = Math.max(1, endPage - 4);
+
+        for (let i = startPage; i <= endPage; i++) {
+            const btn = document.createElement('button');
+            btn.innerText = i;
+            btn.className = (i === currentPage) ? 'btn-filter' : 'gsl-input';
+            btn.style.padding = '8px 15px';
+            btn.onclick = () => displayPage(i);
+            controls.appendChild(btn);
+        }
+
+        // زر التالي
+        const nextBtn = document.createElement('button');
+        nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+        nextBtn.className = 'gsl-input';
+        nextBtn.disabled = currentPage === pageCount;
+        nextBtn.onclick = () => displayPage(currentPage + 1);
+        controls.appendChild(nextBtn);
+    }
+
+    displayPage(1);
+});
+</script>
+
+{% endblock %}

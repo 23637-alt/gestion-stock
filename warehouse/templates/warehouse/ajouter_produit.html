@@ -1,0 +1,247 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}GSL | Ajouter au Stock{% endblock %}
+
+{% block content %}
+
+<style>
+    /* ================= GSL ADD PRODUCT DESIGN ================= */
+    .form-card {
+        max-width: 1000px;
+        margin: 40px auto;
+        background: var(--glass);
+        backdrop-filter: blur(25px);
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        padding: 40px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+
+    .section-title {
+        color: white;
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    /* تحسين شبكة المنتجات (Product Selection) */
+    .product-selector-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+        max-height: 400px;
+        overflow-y: auto;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 20px;
+    }
+
+    .product-item {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .product-item img {
+        width: 70px;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 15px;
+        margin-bottom: 10px;
+        background: white;
+        padding: 5px;
+    }
+
+    .product-item div {
+        color: var(--text-dim);
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .product-item:hover {
+        background: rgba(0, 229, 255, 0.05);
+        border-color: var(--accent);
+    }
+
+    .product-item.selected {
+        background: rgba(0, 229, 255, 0.1);
+        border-color: var(--accent);
+        box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+    }
+
+    .product-item.selected div { color: var(--accent); }
+
+    /* تنسيق الحقول ومنع القوائم البيضاء */
+    .gsl-group { margin-bottom: 25px; }
+
+    .gsl-label {
+        color: var(--text-dim);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .gsl-field {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        padding: 15px;
+        color: white;
+        width: 100%;
+        transition: 0.3s;
+    }
+
+    .gsl-field option {
+        background-color: #0d1b2a;
+        color: white;
+    }
+
+    .gsl-field:focus {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.1);
+        outline: none;
+    }
+
+    .btn-submit {
+        background: var(--accent);
+        color: black;
+        border: none;
+        padding: 18px;
+        border-radius: 15px;
+        font-weight: 800;
+        width: 100%;
+        cursor: pointer;
+        transition: 0.3s;
+        font-size: 1rem;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px rgba(0, 229, 255, 0.4);
+    }
+
+    .catalog-link {
+        font-size: 0.9rem;
+        color: var(--accent);
+        text-decoration: none;
+        border: 1px solid var(--accent);
+        padding: 8px 15px;
+        border-radius: 10px;
+        transition: 0.3s;
+    }
+
+    .catalog-link:hover { background: var(--accent); color: black; }
+</style>
+
+<div class="form-card">
+    <div class="section-title">
+        <span><i class="fas fa-plus-circle" style="color: var(--accent);"></i> Entrée en Stock</span>
+        <a href="{% url 'warehouse:ajouter_produit_catalogue' %}" class="catalog-link">
+            <i class="fas fa-book"></i> Nouveau au Catalogue
+        </a>
+        <a href="{% url 'warehouse:import_excel' %}" class="btn-gsl btn-excel">
+            <i class="fas fa-file-excel"></i> Importer Excel
+        </a>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="gsl-group">
+            <label class="gsl-label">Sélectionner un Produit</label>
+            <div class="product-selector-grid" id="productGrid">
+                {% for p in produits_autorises %}
+                <div class="product-item" data-id="{{ p.id }}">
+                    {% if p.image %}
+                        <img src="{{ p.image.url }}">
+                    {% else %}
+                        <img src="{% static 'warehouse/produits/default.png' %}">
+                    {% endif %}
+                    <div>{{ p.nom }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            <div style="display:none;">
+                {{ form.produit_autorise }}
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="gsl-group">
+                <label class="gsl-label">Quantité Initial</label>
+                {{ form.quantite }}
+            </div>
+
+            <div class="gsl-group">
+                <label class="gsl-label">Wilaya</label>
+                {{ form.wilaya }}
+            </div>
+        </div>
+
+        <div class="gsl-group">
+            <label class="gsl-label">Entrepôt de Destination</label>
+            {{ form.entrepot }}
+        </div>
+
+        <button type="submit" class="btn-submit">
+            <i class="fas fa-save"></i> Confirmer l'ajout au stock
+        </button>
+    </form>
+</div>
+
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+    // تنسيق الحقول تلقائياً لتطابق الـ CSS
+    document.querySelectorAll('input, select').forEach(el => {
+        el.classList.add('gsl-field');
+    });
+
+    // منطق اختيار المنتج من الشبكة
+    const cards = document.querySelectorAll(".product-item");
+    const hiddenSelect = document.getElementById("id_produit_autorise");
+
+    cards.forEach(card => {
+        card.addEventListener("click", () => {
+            cards.forEach(c => c.classList.remove("selected"));
+            card.classList.add("selected");
+            hiddenSelect.value = card.dataset.id;
+        });
+    });
+
+    // منطق تحديث المستودعات بناءً على الولاية (AJAX)
+    const wilayaSelect = document.getElementById("id_wilaya");
+    const entrepotSelect = document.getElementById("id_entrepot");
+
+    if(wilayaSelect){
+        wilayaSelect.addEventListener("change", () => {
+            fetch(`/entrepots-par-wilaya/?wilaya=${wilayaSelect.value}`)
+            .then(res => res.json())
+            .then(data => {
+                entrepotSelect.innerHTML = '<option value="">-- Sélectionner l\'entrepôt --</option>';
+                data.forEach(e => {
+                    const opt = document.createElement("option");
+                    opt.value = e.id;
+                    opt.textContent = e.nom;
+                    entrepotSelect.appendChild(opt);
+                });
+            });
+        });
+    }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+    .catalogue-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 25px;
+        margin-top: 30px;
+    }
+    .catalogue-card {
+        background: var(--card); /* #173b4d */
+        border: 1px solid rgba(0,188,212,.2);
+        border-radius: 20px;
+        padding: 20px;
+        text-align: center;
+        transition: 0.3s;
+    }
+    .catalogue-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--accent);
+        box-shadow: var(--shadow);
+    }
+    .product-img {
+        width: 100%;
+        height: 150px;
+        object-fit: contain;
+        background: #fff;
+        border-radius: 12px;
+        padding: 10px;
+        margin-bottom: 15px;
+    }
+    .price-tag {
+        color: var(--accent);
+        font-weight: 800;
+        font-size: 1.2rem;
+        display: block;
+        margin: 10px 0;
+    }
+</style>
+
+<div style="display: flex; justify-content: space-between; align-items: center;">
+    <h1 class="page-title">📦 Catalogue des Produits</h1>
+    <a href="{% url 'warehouse:ajouter_produit_catalogue' %}" class="btn-submit" style="width: auto; padding: 10px 20px; text-decoration: none;">
+        <i class="fas fa-plus"></i> Nouveau Produit
+    </a>
+</div>
+
+<div class="catalogue-grid">
+    {% for p in produits_catalogue %}
+    <div class="catalogue-card">
+        {% if p.image %}
+            <img src="{{ p.image.url }}" class="product-img">
+        {% else %}
+            <img src="{% static 'warehouse/produits/default.png' %}" class="product-img">
+        {% endif %}
+        
+        <h3 style="color: var(--text); font-size: 1.1rem; margin: 0;">{{ p.nom }}</h3>
+        <span class="price-tag">{{ p.prix_base }} <small>MRU</small></span>
+        
+        <a href="{% url 'warehouse:ajouter_produit' %}?produit_id={{ p.id }}" 
+           style="color: var(--soft); font-size: 0.85rem; text-decoration: none; border-top: 1px solid rgba(0,188,212,.1); display: block; padding-top: 10px;">
+           <i class="fas fa-arrow-right"></i> Ajouter au Stock
+        </a>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1 / -1; text-align: center; color: var(--soft); padding: 50px;">
+        <i class="fas fa-info-circle"></i> Aucun produit disponible dans le catalogue.
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

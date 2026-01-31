@@ -1,0 +1,93 @@
+{% extends 'warehouse/base.html' %}
+
+{% block title %}Mes Demandes | NEXUS GSL{% endblock %}
+
+{% block content %}
+<div style="padding: 20px; max-width: 1100px; margin: 0 auto;">
+    <h2 style="color: white; font-weight: 800; margin-bottom: 30px;">
+        <i class="fas fa-paper-plane" style="color: var(--accent);"></i> Suivi de mes demandes
+    </h2>
+
+    <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 25px; margin-bottom: 30px;">
+        <h3 style="color: white; font-size: 1.1rem; margin-bottom: 20px; border-left: 4px solid #00e5ff; padding-left: 15px;">
+            Demandes d'Entrepôts
+        </h3>
+        <table style="width: 100%; color: white; border-collapse: collapse;">
+            <thead>
+                <tr style="text-align: left; border-bottom: 1px solid var(--border); color: var(--text-dim); font-size: 0.85rem;">
+                    <th style="padding: 12px;">Dépôt</th>
+                    <th style="padding: 12px;">Wilaya</th>
+                    <th style="padding: 12px;">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for de in demandes_entrepots %}
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
+                    <td style="padding: 15px; font-weight: 600;">{{ de.nom_entrepot }}</td>
+                    <td style="padding: 15px; color: var(--text-dim);">{{ de.wilaya }}</td>
+                    <td style="padding: 15px;">
+                        {% if de.statut == 'approuvee' %}
+                            <span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: 1px solid #10b981;">
+                                <i class="fas fa-check-circle"></i> Approuvée
+                            </span>
+                        {% elif de.statut == 'refusee' %}
+                            <span style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: 1px solid #ef4444;">
+                                <i class="fas fa-times-circle"></i> Refusée
+                            </span>
+                        {% else %}
+                            <span style="background: rgba(241, 196, 15, 0.1); color: #f1c40f; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: 1px solid #f1c40f;">
+                                <i class="fas fa-clock"></i> En attente
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" style="padding: 30px; text-align: center; color: var(--text-dim);">Aucune demande d'entrepôt.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 25px;">
+        <h3 style="color: white; font-size: 1.1rem; margin-bottom: 20px; border-left: 4px solid var(--accent); padding-left: 15px;">
+            Demandes de Stock
+        </h3>
+        <table style="width: 100%; color: white; border-collapse: collapse;">
+            <thead>
+                <tr style="text-align: left; border-bottom: 1px solid var(--border); color: var(--text-dim); font-size: 0.85rem;">
+                    <th style="padding: 12px;">Date</th>
+                    <th style="padding: 12px;">Produit</th>
+                    <th style="padding: 12px;">Quantité</th>
+                    <th style="padding: 12px;">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in demandes_produits %}
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
+                    <td style="padding: 15px; font-size: 0.85rem; color: var(--text-dim);">{{ d.date_demande|date:"d/m/Y H:i" }}</td>
+                    <td style="padding: 15px; font-weight: 600;">{{ d.produit_autorise.nom }}</td>
+                    <td style="padding: 15px;">{{ d.quantite }}</td>
+                    <td style="padding: 15px;">
+                        {% if d.statut == 'approuvee' %}
+                            <span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: 1px solid #10b981;">
+                                <i class="fas fa-check-circle"></i> Approuvée
+                            </span>
+                        {% elif d.statut == 'refusee' %}
+                            <span style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: 1px solid #ef4444;">
+                                <i class="fas fa-times-circle"></i> Rejetée
+                            </span>
+                        {% else %}
+                            <span style="background: rgba(241, 196, 15, 0.1); color: #f1c40f; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; border: 1px solid #f1c40f;">
+                                <i class="fas fa-clock"></i> En attente
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" style="padding: 30px; text-align: center; color: var(--text-dim);">Aucune demande de stock.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

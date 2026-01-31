@@ -1,0 +1,253 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}GSL | Mouvement - {{ entrepot.nom }}{% endblock %}
+
+{% block content %}
+
+<style>
+    /* ================= GSL GLASS DESIGN ================= */
+    .form-card {
+        max-width: 850px;
+        margin: 40px auto;
+        background: var(--glass);
+        backdrop-filter: blur(25px);
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        padding: 40px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+
+    .header-section {
+        margin-bottom: 30px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 20px;
+    }
+
+    .page-title {
+        color: white;
+        font-size: 1.8rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    /* ================= FORM ELEMENTS ================= */
+    .gsl-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        margin-bottom: 25px;
+    }
+
+    @media(max-width: 768px) { .gsl-row { grid-template-columns: 1fr; } }
+
+    .gsl-group { display: flex; flex-direction: column; gap: 8px; }
+
+    .gsl-label {
+        color: var(--text-dim);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .gsl-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        padding: 15px;
+        color: white;
+        font-size: 0.95rem;
+        transition: 0.3s;
+    }
+
+    .gsl-input:focus {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.1);
+        outline: none;
+    }
+
+    /* إصلاح لون القوائم المنسدلة */
+    select.gsl-input option {
+        background-color: #0d1b2a;
+        color: white;
+    }
+
+    .readonly-field {
+        background: rgba(255, 255, 255, 0.02);
+        border-color: transparent;
+        color: var(--accent);
+        font-weight: bold;
+    }
+
+    /* ================= STOCK STATUS INDICATOR ================= */
+    .stock-indicator {
+        margin-top: 8px;
+        padding: 10px 15px;
+        border-radius: 10px;
+        background: rgba(0, 229, 255, 0.05);
+        border: 1px solid rgba(0, 229, 255, 0.1);
+        color: var(--accent);
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* ================= BUTTONS ================= */
+    .btn-container {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .btn-gsl {
+        flex: 1;
+        padding: 16px;
+        border-radius: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.3s;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-decoration: none;
+    }
+
+    .btn-confirm { background: var(--accent); color: black; }
+    .btn-back { background: rgba(255, 255, 255, 0.05); color: white; border: 1px solid var(--border); }
+
+    .btn-confirm:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 229, 255, 0.3); }
+    .btn-back:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .error-alert {
+        background: rgba(251, 113, 133, 0.1);
+        border-left: 4px solid #fb7185;
+        color: #fb7185;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="form-card">
+    <div class="header-section">
+        <h1 class="page-title">
+            <i class="fas fa-exchange-alt" style="color: var(--accent);"></i>
+            Mouvement de Stock
+        </h1>
+        <p style="color: var(--text-dim); margin-top: 5px;">Effectuer un transfert ou une sortie depuis <b>{{ entrepot.nom }}</b></p>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="error-alert">
+        {% for error in form.non_field_errors %}
+            <div><i class="fas fa-exclamation-circle"></i> {{ error }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="gsl-group" style="margin-bottom: 25px;">
+            <label class="gsl-label">Entrepôt Source</label>
+            <input class="gsl-input readonly-field" value="{{ entrepot.nom }} ({{ entrepot.ville }})" readonly>
+        </div>
+
+        <div class="gsl-row">
+            <div class="gsl-group">
+                <label class="gsl-label">Produit à déplacer</label>
+                <select id="id_produit" name="produit" class="gsl-input" required>
+                    <option value="">— Sélectionner —</option>
+                    {% for p in produits %}
+                        <option value="{{ p.id }}" data-stock="{{ p.quantite }}"
+                            {% if request.POST.produit == p.id|stringformat:"s" %}selected{% endif %}>
+                            {{ p.produit_autorise.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="stock-indicator" id="stockInfo">
+                    <i class="fas fa-boxes"></i> Stock disponible: —
+                </div>
+            </div>
+
+            <div class="gsl-group">
+                <label class="gsl-label">Quantité</label>
+                <input id="id_quantite" name="quantite" type="number" min="1" class="gsl-input" required
+                       value="{{ request.POST.quantite|default:'' }}" placeholder="0.00">
+                {% if form.quantite.errors %}
+                    <span style="color: #fb7185; font-size: 0.7rem;">{{ form.quantite.errors|striptags }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="gsl-row">
+            <div class="gsl-group">
+                <label class="gsl-label">Destination (Optionnel)</label>
+                <select id="id_entrepot_destination" name="entrepot_destination" class="gsl-input">
+                    <option value="">📦 Sortie Définitive (Vente/Perte)</option>
+                    {% for e in entrepots_dest %}
+                        <option value="{{ e.id }}" {% if request.POST.entrepot_destination == e.id|stringformat:"s" %}selected{% endif %}>
+                            {{ e.nom }} ({{ e.ville }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="gsl-group">
+                <label class="gsl-label">Notes de mouvement</label>
+                <textarea id="id_notes" name="notes" class="gsl-input" rows="2" placeholder="Raison du mouvement...">{{ request.POST.notes|default:'' }}</textarea>
+            </div>
+        </div>
+
+        <div class="btn-container">
+            <button type="submit" class="btn-gsl btn-confirm">
+                <i class="fas fa-check"></i> Confirmer l'opération
+            </button>
+            <a href="{% url 'warehouse:detail_entrepot' entrepot.pk %}" class="btn-gsl btn-back">
+                Annuler
+            </a>
+        </div>
+    </form>
+</div>
+
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+    const produitSelect = document.getElementById("id_produit");
+    const quantiteInput = document.getElementById("id_quantite");
+    const stockInfo = document.getElementById("stockInfo");
+
+    function updateStockUI(){
+        const selectedOption = produitSelect.options[produitSelect.selectedIndex];
+        const stockAvailable = selectedOption ? selectedOption.getAttribute("data-stock") : null;
+
+        if(!stockAvailable){
+            stockInfo.innerHTML = '<i class="fas fa-boxes"></i> Stock disponible: —';
+            quantiteInput.removeAttribute("max");
+            return;
+        }
+
+        stockInfo.innerHTML = `<i class="fas fa-check-double"></i> Stock disponible: <b>${stockAvailable}</b>`;
+        quantiteInput.setAttribute("max", stockAvailable);
+
+        // منع إدخال رقم أكبر من المتاح حركياً
+        if(parseInt(quantiteInput.value) > parseInt(stockAvailable)){
+            quantiteInput.value = stockAvailable;
+        }
+    }
+
+    produitSelect.addEventListener("change", updateStockUI);
+    // استدعاء أولي في حال كان هناك خطأ في النموذج وتمت إعادة التحميل
+    updateStockUI();
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "warehouse/base.html" %}
+{% load static %}
+{% block title %}GSL | Ajouter Entrepôt{% endblock %}
+
+{% block content %}
+
+<style>
+    /* ================= GSL GLASS DESIGN ================= */
+    .gsl-card {
+        max-width: 600px;
+        margin: 50px auto;
+        background: var(--glass);
+        backdrop-filter: blur(25px);
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        padding: 40px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 35px;
+    }
+
+    .page-header h1 {
+        color: white;
+        font-size: 1.8rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .page-header p {
+        color: var(--text-dim);
+        font-size: 0.9rem;
+        margin-top: 10px;
+    }
+
+    /* ================= FORM ELEMENTS ================= */
+    .gsl-group {
+        margin-bottom: 25px;
+    }
+
+    .gsl-label {
+        color: var(--text-dim);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .gsl-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        padding: 15px;
+        color: white;
+        width: 100%;
+        font-size: 0.95rem;
+        transition: 0.3s;
+    }
+
+    .gsl-input:focus {
+        border-color: var(--accent);
+        background: rgba(255, 255, 255, 0.1);
+        outline: none;
+        box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+    }
+
+    /* حل مشكلة القوائم المنسدلة البيضاء */
+    select.gsl-input option {
+        background-color: #0d1b2a;
+        color: white;
+        padding: 10px;
+    }
+
+    /* ================= BUTTONS ================= */
+    .btn-submit {
+        background: var(--accent);
+        color: black;
+        border: none;
+        padding: 18px;
+        border-radius: 15px;
+        font-weight: 800;
+        width: 100%;
+        cursor: pointer;
+        transition: 0.3s;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px rgba(0, 229, 255, 0.4);
+    }
+
+    .error-msg {
+        background: rgba(251, 113, 133, 0.1);
+        border-left: 4px solid #fb7185;
+        color: #fb7185;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        font-size: 0.85rem;
+    }
+</style>
+
+<div class="gsl-card">
+    <div class="page-header">
+        <h1>
+            <i class="fas fa-warehouse" style="color: var(--accent);"></i>
+            Nouvel Entrepôt
+        </h1>
+        <p>Enregistrez un nouveau point de stockage dans le système.</p>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.errors %}
+        <div class="error-msg">
+            <i class="fas fa-exclamation-triangle"></i> Veuillez remplir tous les champs correctement.
+        </div>
+        {% endif %}
+
+        <div class="gsl-group">
+            <label class="gsl-label">Nom de l'Entrepôt</label>
+            {{ form.nom }}
+        </div>
+
+        <div class="gsl-group">
+            <label class="gsl-label">Localisation (Ville / Wilaya)</label>
+            {{ form.ville }}
+        </div>
+
+        <button type="submit" class="btn-submit">
+            <i class="fas fa-save"></i> Enregistrer l'Entrepôt
+        </button>
+    </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // تطبيق التنسيق على حقول Django تلقائياً
+        document.querySelectorAll('input, select').forEach(el => {
+            el.classList.add('gsl-input');
+        });
+    });
+</script>
+
+{% endblock %}

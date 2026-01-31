@@ -1,0 +1,470 @@
+{% extends 'warehouse/base.html' %}
+{% load static %}
+
+{% block title %}Tableau de Bord Analytique | GSL{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --glass: rgba(255, 255, 255, 0.08);
+        --glass-hover: rgba(255, 255, 255, 0.12);
+        --border: rgba(255, 255, 255, 0.15);
+        --accent: #00eaff;
+        --danger: #ff4c7d;
+        --warning: #f1c40f;
+        --success: #4ade80;
+    }
+
+    .dashboard-container { padding: 20px; color: white; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+
+    /* --- SECTION ALERTES --- */
+    .alert-section { margin-bottom: 25px; }
+    .alert-card {
+        background: rgba(255, 76, 125, 0.1);
+        border-left: 5px solid var(--danger);
+        padding: 15px 20px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        animation: fadeIn 0.5s ease;
+    }
+    .alert-card i { color: var(--danger); font-size: 1.2rem; }
+    .alert-card strong { color: var(--danger); }
+
+    /* --- FILTRES --- */
+    .filter-card {
+        background: var(--glass);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--border);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 25px;
+    }
+    .filter-form { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; }
+    .filter-group { flex: 1; min-width: 180px; }
+    .filter-group label { display: block; margin-bottom: 5px; font-size: 0.8rem; color: #b9ecf5; }
+    .filter-input {
+        width: 100%;
+        background: rgba(0,0,0,0.3);
+        border: 1px solid var(--border);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        font-family: inherit;
+    }
+    .date-range {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .date-range .filter-group {
+        flex: 1;
+        min-width: 150px;
+    }
+
+    /* --- KPIs --- */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+    .kpi-card {
+        background: var(--glass);
+        border: 1px solid var(--border);
+        padding: 20px;
+        border-radius: 18px;
+        transition: 0.3s;
+    }
+    .kpi-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .kpi-title { font-size: 0.75rem; color: #b9ecf5; text-transform: uppercase; letter-spacing: 1px; }
+    .kpi-value { font-size: 2rem; font-weight: 700; color: var(--accent); margin: 5px 0; }
+
+    /* --- CHARTS --- */
+    .chart-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+        gap: 25px;
+    }
+    .chart-card {
+        background: var(--glass);
+        border: 1px solid var(--border);
+        padding: 20px;
+        border-radius: 20px;
+        transition: 0.3s;
+    }
+    .chart-card:hover { box-shadow: 0 10px 30px rgba(0, 234, 255, 0.1); }
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .chart-header h3 {
+        font-size: 1rem;
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+    }
+    .chart-buttons {
+        display: flex;
+        gap: 8px;
+    }
+    .chart-btn {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--border);
+        color: rgba(255, 255, 255, 0.7);
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition: 0.2s;
+        white-space: nowrap;
+    }
+    .chart-btn:hover {
+        background: rgba(0, 234, 255, 0.1);
+        color: var(--accent);
+    }
+    .chart-btn.active {
+        background: var(--accent);
+        color: #000;
+        border-color: var(--accent);
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+
+    /* --- RESPONSIVE --- */
+    @media (max-width: 1200px) {
+        .chart-grid { grid-template-columns: 1fr; }
+        .chart-container { height: 350px; }
+    }
+    @media (max-width: 768px) {
+        .chart-grid { grid-template-columns: 1fr; }
+        .chart-container { height: 300px; }
+        .filter-form { flex-direction: column; }
+        .date-range { width: 100%; }
+        .chart-buttons { flex-wrap: wrap; justify-content: flex-end; }
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateX(-10px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+</style>
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1><i class="fas fa-th-large"></i> Dashboard GSL</h1>
+        <span class="badge" style="background: var(--accent); color: #000; padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 0.8rem;">
+            POSTGRESQL LIVE
+        </span>
+    </div>
+
+    {% if alertes_inventory %}
+    <div class="alert-section">
+        {% for alerte in alertes_inventory %}
+        <div class="alert-card">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong>Alerte Stock Faible :</strong> Le produit <u>{{ alerte.produit }}</u>
+                dans l'entrepôt <u>{{ alerte.entrepot }}</u> est à <strong>{{ alerte.quantite }}</strong> unités.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="filter-card">
+        <form method="get" class="filter-form">
+            <div class="filter-group">
+                <label><i class="fas fa-warehouse"></i> Entrepôt</label>
+                <select name="entrepot" class="filter-input">
+                    <option value="">Tous les entrepôts</option>
+                    {% for e in all_entrepots %}
+                    <option value="{{ e.id }}" {% if request.GET.entrepot == e.id|stringformat:"i" %}selected{% endif %}>{{ e.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="date-range">
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar-day"></i> Date Début</label>
+                    <input type="date" name="date_start" class="filter-input" value="{{ request.GET.date_start }}">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar-check"></i> Date Fin</label>
+                    <input type="date" name="date_end" class="filter-input" value="{{ request.GET.date_end }}">
+                </div>
+            </div>
+
+            <div class="filter-group" style="flex: 0;">
+                <button type="submit" class="btn-submit" style="padding: 10px 25px; background: var(--accent); border:none; border-radius:8px; font-weight:bold; cursor:pointer; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-warehouse"></i> Sites Actifs</div>
+            <div class="kpi-value">{{ total_entrepots }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-coins"></i> Valeur Stock</div>
+            <div class="kpi-value">{{ valeur_totale_globale|floatformat:2 }} <small style="font-size: 0.8rem;">MRU</small></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-exchange-alt"></i> Flux (30j)</div>
+            <div class="kpi-value">{{ total_mouvements_recent }}</div>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <!-- Chart 1: Stock par Site -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-pie" style="color:var(--accent)"></i> Stock par Site</h3>
+                <div class="chart-buttons">
+                    <button class="chart-btn active" data-chart="stockChart" data-type="doughnut">Donut</button>
+                    <button class="chart-btn" data-chart="stockChart" data-type="pie">Pie</button>
+                    <button class="chart-btn" data-chart="stockChart" data-type="bar">Bar</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="stockChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 2: Top 5 Produits -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-bar" style="color:var(--accent)"></i> Top 5 Produits</h3>
+                <div class="chart-buttons">
+                    <button class="chart-btn active" data-chart="topProductsChart" data-type="bar">Bar</button>
+                    <button class="chart-btn" data-chart="topProductsChart" data-type="horizontalBar">Horizontal</button>
+                    <button class="chart-btn" data-chart="topProductsChart" data-type="line">Line</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="topProductsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 3: Analyse Financière -->
+        <div class="chart-card" style="grid-column: span 2;">
+            <div class="chart-header">
+                <h3><i class="fas fa-wallet" style="color:var(--accent)"></i> Analyse Financière par Entrepôt</h3>
+                <div class="chart-buttons">
+                    <button class="chart-btn active" data-chart="financialChart" data-type="bar">Bar</button>
+                    <button class="chart-btn" data-chart="financialChart" data-type="line">Line</button>
+                    <button class="chart-btn" data-chart="financialChart" data-type="radar">Radar</button>
+                </div>
+            </div>
+            <div class="chart-container" style="height: 280px;">
+                <canvas id="financialChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Configuration globale
+    Chart.defaults.color = 'rgba(255,255,255,0.7)';
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+    let chartInstances = {};
+    let chartData = {};
+
+    // Fonction pour initialiser chart
+    function initChart(chartId, type, data) {
+        const canvas = document.getElementById(chartId);
+        if (!canvas) return;
+
+        // Sauvegarder les données pour réutilisation
+        if (!chartData[chartId]) {
+            chartData[chartId] = data;
+        }
+
+        // Détruire l'instance existante
+        if (chartInstances[chartId]) {
+            chartInstances[chartId].destroy();
+        }
+
+        // Créer une nouvelle instance
+        switch(chartId) {
+            case 'stockChart':
+                chartInstances[chartId] = createStockChart(canvas, type, data);
+                break;
+            case 'topProductsChart':
+                chartInstances[chartId] = createTopProductsChart(canvas, type, data);
+                break;
+            case 'financialChart':
+                chartInstances[chartId] = createFinancialChart(canvas, type, data);
+                break;
+        }
+    }
+
+    // Créer le chart Stock
+    function createStockChart(canvas, type, data) {
+        return new Chart(canvas, {
+            type: type,
+            data: {
+                labels: data.map(d => d.entrepot_nom),
+                datasets: [{
+                    data: data.map(d => d.stock_total),
+                    backgroundColor: ['#00eaff', '#00bcd4', '#38bdf8', '#4ade80', '#fb7185', '#f59e0b', '#a78bfa'],
+                    borderWidth: 0,
+                    label: 'Stock'
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { padding: 20 }
+                    }
+                },
+                scales: type === 'bar' ? {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                } : {
+                    cutout: type === 'doughnut' ? '70%' : undefined
+                }
+            }
+        });
+    }
+
+    // Créer le chart Top Products
+    function createTopProductsChart(canvas, type, data) {
+        const isHorizontal = type === 'horizontalBar';
+        const actualType = isHorizontal ? 'bar' : type;
+
+        return new Chart(canvas, {
+            type: actualType,
+            data: {
+                labels: data.map(d => d.nom),
+                datasets: [{
+                    label: 'Unités',
+                    data: data.map(d => d.total_quantite),
+                    backgroundColor: type === 'line' ? 'transparent' : '#38bdf8',
+                    borderColor: type === 'line' ? '#38bdf8' : undefined,
+                    borderWidth: type === 'line' ? 3 : 1,
+                    fill: type === 'line' ? false : undefined,
+                    borderRadius: type === 'line' ? 0 : 8,
+                    pointBackgroundColor: type === 'line' ? '#38bdf8' : undefined,
+                    pointRadius: type === 'line' ? 5 : undefined
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                responsive: true,
+                indexAxis: isHorizontal ? 'y' : 'x',
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+
+    // Créer le chart Financial
+    function createFinancialChart(canvas, type, data) {
+        return new Chart(canvas, {
+            type: type,
+            data: {
+                labels: data.map(d => d.entrepot_nom),
+                datasets: [{
+                    label: 'Valeur Stock (MRU)',
+                    data: data.map(d => d.valeur_totale),
+                    backgroundColor: type === 'line' ? 'transparent' : 'rgba(0, 234, 255, 0.4)',
+                    borderColor: '#00eaff',
+                    borderWidth: type === 'line' ? 3 : 2,
+                    fill: type === 'line' ? true : undefined,
+                    borderRadius: type === 'bar' ? 8 : 0,
+                    pointBackgroundColor: type === 'line' || type === 'radar' ? '#00eaff' : undefined,
+                    pointRadius: type === 'line' || type === 'radar' ? 5 : undefined
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                responsive: true,
+                scales: type !== 'radar' ? {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { callback: value => value.toLocaleString() + ' MRU' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                } : {
+                    r: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                }
+            }
+        });
+    }
+
+    // Initialiser tous les charts
+    document.addEventListener('DOMContentLoaded', function() {
+        // Données des charts
+        const pieData = JSON.parse('{{ repartition_stock_data_json|safe }}');
+        const topData = JSON.parse('{{ top_moved_products_json|safe }}');
+        const financialData = JSON.parse('{{ repartition_stock_data_json|safe }}');
+
+        // Initialiser les charts
+        initChart('stockChart', 'doughnut', pieData);
+        initChart('topProductsChart', 'bar', topData);
+        initChart('financialChart', 'bar', financialData);
+
+        // Ajouter les événements aux boutons
+        document.querySelectorAll('.chart-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const chartId = this.getAttribute('data-chart');
+                const chartType = this.getAttribute('data-type');
+
+                // Mettre à jour l'état actif des boutons
+                document.querySelectorAll(`[data-chart="${chartId}"]`).forEach(b => {
+                    b.classList.remove('active');
+                });
+                this.classList.add('active');
+
+                // Changer le type de chart
+                initChart(chartId, chartType, chartData[chartId] ||
+                    (chartId === 'stockChart' ? pieData :
+                     chartId === 'topProductsChart' ? topData : financialData));
+            });
+        });
+    });
+</script>
+{% endblock %}
